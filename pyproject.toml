@@ -1,0 +1,17 @@
+[project]
+name = "focus-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "composio-langchain>=0.9.2",
+    "flask>=3.1.2",
+    "langchain>=1.0.7",
+    "langchain-community>=0.4.1",
+    "langchain-groq>=1.0.1",
+    "langchain-openai>=1.1.0",
+    "python-dotenv>=1.0.0",
+    "schoolopy>=0.3.1",
+    "streamlit>=1.51.0",
+]

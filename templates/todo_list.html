@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(120deg, #f4fffb 0%, #ecfbf4 40%, #f8fffa 100%);
+            min-height: 100vh;
+            color: #1d2333;
+            padding: 20px;
+        }
+
+        .todo-container {
+            max-width: 800px;
+            margin: 40px auto;
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(15, 143, 112, 0.15);
+            overflow: hidden;
+        }
+
+        .todo-header {
+            background: linear-gradient(135deg, #10a37f, #0d8a6a);
+            color: white;
+            padding: 24px 32px;
+        }
+
+        .todo-header h1 {
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .todo-content {
+            padding: 32px;
+        }
+
+        #todoTextEdit {
+            width: 100%;
+            min-height: 400px;
+            padding: 24px;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            line-height: 1.6;
+            font-family: inherit;
+            resize: vertical;
+            outline: none;
+            transition: all 0.3s ease;
+            background-color: #f9f9f9;
+        }
+
+        #todoTextEdit:focus {
+            border-color: #10a37f;
+            box-shadow: 0 0 0 3px rgba(16, 163, 127, 0.2);
+            background-color: white;
+        }
+
+        .todo-actions {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        #saveTodoButton, #backButton {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        #saveTodoButton {
+            background: linear-gradient(135deg, #10a37f, #0d8a6a);
+            color: white;
+            box-shadow: 0 6px 16px rgba(16, 163, 127, 0.3);
+        }
+
+        #saveTodoButton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(16, 163, 127, 0.4);
+        }
+
+        #backButton {
+            background: #f0f0;
+            color: #333;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        #backButton:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .status-message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .success-message {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+
+        .error-message {
+            background-color: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+        }
+    </style>
+</head>
+<body>
+    <div class="todo-container">
+        <div class="todo-header">
+            <h1>Todo List</h1>
+        </div>
+        <div class="todo-content">
+            <textarea id="todoTextEdit" placeholder="Your todo list content..."></textarea>
+            <div class="todo-actions">
+                <button id="backButton">Back to Chat</button>
+                <button id="saveTodoButton">Save Todo List</button>
+            </div>
+            <div id="statusMessage" class="status-message" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async function() {
+            const todoEditor = document.getElementById('todoTextEdit');
+            const saveButton = document.getElementById('saveTodoButton');
+            const backButton = document.getElementById('backButton');
+            const statusMessage = document.getElementById('statusMessage');
+            
+            // Load the current todo list content
+            try {
+                const response = await fetch('/get-todo-list', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    todoEditor.value = data.content || "# Todo List\nThis is a simple plain text todo list.\n";
+                } else {
+                    showStatusMessage(`Error loading todo list: ${response.statusText}`, 'error');
+                }
+            } catch (error) {
+                showStatusMessage(`Error: ${error.message}`, 'error');
+            }
+            
+            // Save button event listener
+            saveButton.addEventListener('click', async () => {
+                const newContent = todoEditor.value;
+                
+                try {
+                    const saveResponse = await fetch('/edit-todo-list', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ content: newContent })
+                    });
+                    
+                    const saveData = await saveResponse.json();
+                    
+                    if (saveData.status === 'success') {
+                        showStatusMessage(saveData.response || 'Todo list updated successfully!', 'success');
+                    } else {
+                        showStatusMessage('Error: ' + (saveData.error || 'Failed to update todo list'), 'error');
+                    }
+                } catch (error) {
+                    showStatusMessage('Error: ' + error.message, 'error');
+                }
+            });
+            
+            // Back button event listener
+            backButton.addEventListener('click', () => {
+                window.location.href = '/';
+            });
+            
+            // Function to show status messages
+            function showStatusMessage(message, type) {
+                statusMessage.textContent = message;
+                statusMessage.className = `status-message ${type}-message`;
+                statusMessage.style.display = 'block';
+                
+                // Hide the message after 3 seconds
+                setTimeout(() => {
+                    statusMessage.style.display = 'none';
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>
