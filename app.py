@@ -8,7 +8,8 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain.agents import create_agent
 from langchain_core.messages import HumanMessage
 from langchain.tools import tool
-from schoolopy_helper import get_schoolopy_tools
+from tool.schoolopy_helper import get_schoolopy_tools
+from tool.tool_helper import get_tool_helper_tools
 
 # Load environment variables from .env file
 load_dotenv()
@@ -22,35 +23,6 @@ def get_weather(location: str) -> str:
     """Get weather information for a location."""
     return f"Weather in {location}: Sunny, 72°F"
 
-@tool
-def edit_todo_list(content: str) -> str:
-    """Edit the todo list file with the provided content."""
-    try:
-        # Ensure the data directory exists
-        os.makedirs("data", exist_ok=True)
-        
-        # Write the content to the todo list file
-        with open("data/todolist.txt", "w") as f:
-            f.write(content)
-        
-        return "Todo list updated successfully"
-    except Exception as e:
-        return f"Error updating todo list: {str(e)}"
-
-@tool 
-def view_todo_list() -> str:
-    """View the current todo list."""
-    try:
-        # Ensure the data directory exists
-        os.makedirs("data", exist_ok=True)
-        
-        # Read the content from the todo list file
-        with open("data/todolist.txt", "r") as f:
-            content = f.read()
-            
-            return content
-    except Exception as e:
-        return f"Error viewing todo list: {str(e)}"
 
 # Initialize the LLM with a valid Groq model
 if LLM_PROVIDER == "groq":
@@ -66,11 +38,12 @@ elif LLM_PROVIDER =="openai":
     llm = ChatOpenAI(model="gpt-5.1", api_key=api_key) # type: ignore
 
 # Create a chat prompt template
-system_prompt = "You are a helpful AI assistant. Answer questions clearly and concisely."
+system_prompt = "You are a helpful AI assistant. Answer questions clearly and concisely. Make sure to check the date before doing anything. Most tool calls will involve retrieving user information from get_me and get_sections and likewise, so make sure all that information is on hand"
 
 # Create the agent with tools
 schoolopy_tools = get_schoolopy_tools()
-tools = [get_weather, edit_todo_list, view_todo_list] + schoolopy_tools
+tool_helper_tools = get_tool_helper_tools()
+tools = [get_weather] + tool_helper_tools + schoolopy_tools
 agent = create_agent(llm, tools=tools, system_prompt=system_prompt)
 
 @app.route('/')
