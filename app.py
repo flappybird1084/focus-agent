@@ -9,6 +9,7 @@ from langchain.agents import create_agent
 from langchain_core.messages import HumanMessage
 from langchain.tools import tool
 from tool.schoolopy_helper import get_schoolopy_tools
+from tool.curated_tools import get_curated_tools
 from tool.tool_helper import get_tool_helper_tools
 
 # Load environment variables from .env file
@@ -41,9 +42,10 @@ elif LLM_PROVIDER =="openai":
 system_prompt = "You are a helpful AI assistant. Answer questions clearly and concisely. Make sure to check the date before doing anything. Most tool calls will involve retrieving user information from get_me and get_sections and likewise, so make sure all that information is on hand"
 
 # Create the agent with tools
+curated_tools = get_curated_tools()
 schoolopy_tools = get_schoolopy_tools()
 tool_helper_tools = get_tool_helper_tools()
-tools = [get_weather] + tool_helper_tools + schoolopy_tools
+tools = [get_weather] + curated_tools
 agent = create_agent(llm, tools=tools, system_prompt=system_prompt)
 
 @app.route('/')
