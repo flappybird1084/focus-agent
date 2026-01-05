@@ -34,7 +34,7 @@ def get_current_user_assignments() -> List[Dict[str, Any]]:
         all_assignments = []
         
         for section in sections:
-            section_assignments = sc.get_assignments(section.id)
+            section_assignments = sc.get_assignments(section.id, with_attachments=False)
             for assignment in section_assignments:
                 assignment_dict = assignment.__dict__
                 assignment_dict['section_title'] = section.course_title

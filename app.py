@@ -45,7 +45,7 @@ system_prompt = "You are a helpful AI assistant. Answer questions clearly and co
 curated_tools = get_curated_tools()
 schoolopy_tools = get_schoolopy_tools()
 tool_helper_tools = get_tool_helper_tools()
-tools = [get_weather] + curated_tools
+tools = curated_tools + schoolopy_tools+ tool_helper_tools
 agent = create_agent(llm, tools=tools, system_prompt=system_prompt)
 
 @app.route('/')

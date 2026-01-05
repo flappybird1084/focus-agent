@@ -467,7 +467,7 @@ requires-dist = [
     { name = "langchain-groq", specifier = ">=1.0.1" },
     { name = "langchain-openai", specifier = ">=1.1.0" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
-    { name = "schoolopy", specifier = ">=0.3.1" },
+    { name = "schoolopy", git = "https://github.com/ErikBoesen/schoolopy.git" },
     { name = "streamlit", specifier = ">=1.51.0" },
 ]
 
@@ -2563,14 +2563,13 @@ wheels = [
 
 [[package]]
 name = "schoolopy"
-version = "0.3.1"
-source = { registry = "https://pypi.org/simple" }
+version = "0.3.2"
+source = { git = "https://github.com/ErikBoesen/schoolopy.git#626ddf1bdf82e668730179088e88124d6dbe3b09" }
 dependencies = [
     { name = "oauthlib" },
     { name = "requests" },
     { name = "requests-oauthlib" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/91/41/53a9385b0bd439ac41dcad6d8811b327ace195ce263dc8e2d564732e816f/schoolopy-0.3.1.tar.gz", hash = "sha256:3eb753588ce65e637a64956f398a329ad9e3d54822ab29845100aed63e6472d1", size = 17049, upload-time = "2023-04-18T15:43:05.942Z" }
 
 [[package]]
 name = "six"
