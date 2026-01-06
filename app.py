@@ -11,6 +11,7 @@ from langchain.tools import tool
 from tool.schoolopy_helper import get_schoolopy_tools
 from tool.curated_tools import get_curated_tools
 from tool.tool_helper import get_tool_helper_tools
+from tool.google_calendar_tools import get_google_calendar_tools
 
 # Load environment variables from .env file
 load_dotenv()
@@ -45,7 +46,13 @@ system_prompt = "You are a helpful AI assistant. Answer questions clearly and co
 curated_tools = get_curated_tools()
 schoolopy_tools = get_schoolopy_tools()
 tool_helper_tools = get_tool_helper_tools()
-tools = curated_tools + schoolopy_tools+ tool_helper_tools
+try:
+    google_calendar_tools = get_google_calendar_tools()
+    tools = curated_tools + schoolopy_tools + tool_helper_tools + google_calendar_tools
+except ImportError:
+    # If Google Calendar tools fail to import, continue without them
+    print("Google Calendar tools not available. Continuing without Google Calendar integration.")
+    tools = curated_tools + schoolopy_tools + tool_helper_tools
 agent = create_agent(llm, tools=tools, system_prompt=system_prompt)
 
 @app.route('/')
