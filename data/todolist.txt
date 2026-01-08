@@ -1,2 +1,10 @@
-- [ ] 01/05: Honors Robotics 2 - Team enrollment FRC (due 2026-01-05 23:59) https://my.firstinspires.org/JoinTeam/Welcome/936e904d-e9e6-11f0-b247-00505699b848
-- [ ] 01/15: Honors Robotics 2 - Object detection (due 2026-01-15 23:59)
+Tonight (Tue Jan 6, 2026)
+- 10:15–10:35 PM – English Snow Crash Ch. 15–16: Finish Response 2
+- 10:35–10:55 PM – English Snow Crash Ch. 15–16: Draft Response 3
+- 10:55–11:15 PM – English Snow Crash Ch. 15–16: Draft Response 4
+- 11:15–11:25 PM – English Snow Crash Ch. 15–16: Proofread all 4 responses, check prompt
+- 11:25–11:30 PM – Submit English assignment on Schoology (https://stratfordschools.schoology.com/assignments/8151929512/info)
+
+New items:
+- 10:15–11:00 PM – Math: 5.1 & 5.2 Practice (5.1: 10:15–10:35, 5.2: 10:35–10:55, 10:55–11:00 check & submit)
+- 11:00 PM–12:00 AM – Physics: Find the gravity using rotary motion sensor lab (11:00–11:20 review instructions/data, 11:20–11:40 calculations, 11:40–11:55 writeup, 11:55–12:00 final check & submit)

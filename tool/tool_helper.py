@@ -12,13 +12,15 @@ def get_current_date() -> Dict[str, Any]:
         Dictionary containing the current date in different formats
     """
     try:
-        now = datetime.now()
+        # Use local timezone-aware datetime so both date and local time are accurate
+        now = datetime.now().astimezone()
         return {
             "current_date_iso": now.strftime("%Y-%m-%d"),
             "current_datetime_iso": now.isoformat(),
             "current_date_readable": now.strftime("%A, %B %d, %Y"),
             "current_time_24h": now.strftime("%H:%M:%S"),
             "current_time_12h": now.strftime("%I:%M:%S %p"),
+            "current_time_local": now.strftime("%H:%M:%S %Z"),
             "timestamp": now.timestamp()
         }
     except Exception as e:
