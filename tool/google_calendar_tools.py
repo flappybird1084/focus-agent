@@ -35,8 +35,26 @@ def authenticate_google_calendar():
                 # If refresh fails, we need to re-authenticate
                 creds = None
         else:
-            # No valid credentials, continue without Google Calendar tools
-            return None
+            # No valid credentials, start OAuth flow
+            if not os.path.exists("credentials.json"):
+                print("Error: credentials.json not found. Please download OAuth credentials from Google Cloud Console.")
+                return None
+            
+            from google_auth_oauthlib.flow import InstalledAppFlow
+            
+            try:
+                flow = InstalledAppFlow.from_client_secrets_file(
+                    'credentials.json', SCOPES)
+                creds = flow.run_local_server(port=0)
+                
+                # Save the credentials for the next run
+                with open(token_file, 'wb') as token:
+                    pickle.dump(creds, token)
+                    
+                print(f"Authentication successful! Credentials saved to {token_file}")
+            except Exception as e:
+                print(f"Error during authentication: {str(e)}")
+                return None
 
     if creds:
         service = build("calendar", "v3", credentials=creds)
