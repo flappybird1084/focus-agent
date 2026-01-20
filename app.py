@@ -1,4 +1,5 @@
 import os
+import json
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, jsonify
 from langchain_groq import ChatGroq
@@ -18,6 +19,7 @@ load_dotenv()
 
 app = Flask(__name__)
 LLM_PROVIDER = "openai"
+CHAT_HISTORY_PATH = os.path.join("data", "chat_history.json")
 
 # Define a simple tool for the agent
 
@@ -62,6 +64,29 @@ except ImportError:
     tools = curated_tools + schoolopy_tools + tool_helper_tools
 agent = create_agent(llm, tools=tools, system_prompt=system_prompt)
 
+def load_chat_state() -> dict:
+    if not os.path.exists(CHAT_HISTORY_PATH):
+        return {"active_chat_id": None, "chats": []}
+    try:
+        with open(CHAT_HISTORY_PATH, "r") as f:
+            state = json.load(f)
+        if isinstance(state, list):
+            return {"active_chat_id": "default", "chats": [{"id": "default", "history": state}]}
+        if isinstance(state, dict) and isinstance(state.get("chats"), list):
+            return {
+                "active_chat_id": state.get("active_chat_id"),
+                "chats": state.get("chats", []),
+            }
+    except json.JSONDecodeError:
+        return {"active_chat_id": None, "chats": []}
+    return {"active_chat_id": None, "chats": []}
+
+
+def save_chat_state(state: dict) -> None:
+    os.makedirs(os.path.dirname(CHAT_HISTORY_PATH), exist_ok=True)
+    with open(CHAT_HISTORY_PATH, "w") as f:
+        json.dump(state, f)
+
 
 @app.route("/")
 def index():
@@ -80,6 +105,7 @@ def chat():
 
         user_message = data.get("message", "")
         message_history = data.get("history", [])
+        chat_id = data.get("chat_id")
 
         if not user_message.strip():
             return jsonify({"error": "Empty message"}), 400
@@ -110,6 +136,32 @@ def chat():
             else "No response generated"
         )
 
+        updated_history = list(message_history)
+        if (
+            not updated_history
+            or updated_history[-1].get("role") != "user"
+            or updated_history[-1].get("content") != user_message
+        ):
+            updated_history.append({"role": "user", "content": user_message})
+        updated_history.append({"role": "ai", "content": response_content})
+
+        if chat_id:
+            state = load_chat_state()
+            chats = state.get("chats", [])
+            updated = False
+            for chat in chats:
+                if chat.get("id") == chat_id:
+                    chat["history"] = updated_history
+                    updated = True
+                    break
+            if not updated:
+                chats.append({"id": chat_id, "history": updated_history})
+            state["active_chat_id"] = chat_id
+            state["chats"] = chats
+            save_chat_state(state)
+        else:
+            save_chat_state({"active_chat_id": "default", "chats": [{"id": "default", "history": updated_history}]})
+
         # print("Response:", response)
 
         return jsonify({"response": response_content, "status": "success"})
@@ -121,6 +173,32 @@ def chat():
 @app.route("/todo-list")
 def todo_list_page():
     return render_template("todo_list.html")
+
+@app.route("/chat-history", methods=["GET", "POST"])
+def chat_history():
+    if request.method == "GET":
+        return jsonify({"state": load_chat_state(), "status": "success"})
+
+    if not request.is_json:
+        return jsonify({"error": "Content-Type must be application/json"}), 400
+
+    data = request.get_json()
+    if not data:
+        return jsonify({"error": "No JSON data received"}), 400
+
+    state = data.get("state", {})
+    if not isinstance(state, dict):
+        return jsonify({"error": "State must be an object"}), 400
+    if not isinstance(state.get("chats"), list):
+        return jsonify({"error": "State must include chats list"}), 400
+
+    save_chat_state(
+        {
+            "active_chat_id": state.get("active_chat_id"),
+            "chats": state.get("chats", []),
+        }
+    )
+    return jsonify({"status": "success"})
 
 
 @app.route("/get-todo-list", methods=["GET"])
