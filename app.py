@@ -1,5 +1,6 @@
 import os
 import json
+from datetime import date
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, jsonify
 from langchain_groq import ChatGroq
@@ -47,7 +48,15 @@ elif LLM_PROVIDER == "openai":
     llm = ChatOpenAI(model="gpt-5.1", api_key=api_key)  # type: ignore
 
 # Create a chat prompt template
-system_prompt = "You are a helpful AI assistant. Answer questions clearly and concisely. Make sure to check the date before doing anything. Most tool calls will involve retrieving user information from get_me and get_sections and likewise, so make sure all that information is on hand. When checking assignments only, use google calendar to get schoology assignments. It's not in the primary calendar, so make sure to retrieve all of them. DO NOT use the schoology tools to retrieve assignments, but grades are fine."
+system_prompt = (
+    "You are a helpful AI assistant. Answer questions clearly and concisely. "
+    "Make sure to check the date before doing anything. Most tool calls will involve "
+    "retrieving user information from get_me and get_sections and likewise, so make sure "
+    "all that information is on hand. When checking assignments only, use google calendar "
+    "to get schoology assignments. It's not in the primary calendar, so make sure to "
+    "retrieve all of them. DO NOT use the schoology tools to retrieve assignments, "
+    f"but grades are fine. Today's date is {date.today().isoformat()}."
+)
 
 # Create the agent with tools
 curated_tools = get_curated_tools()
