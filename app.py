@@ -11,7 +11,7 @@ from langchain.tools import tool
 from tool.schoolopy_helper import get_schoolopy_tools
 from tool.curated_tools import get_curated_tools
 from tool.tool_helper import get_tool_helper_tools
-from tool.google_calendar_tools import get_google_calendar_tools
+from tool.schoology_gc_helper import get_google_calendar_tools
 
 # Load environment variables from .env file
 load_dotenv()
