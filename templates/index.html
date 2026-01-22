@@ -137,6 +137,10 @@
             font-size: 0.9em;
             cursor: pointer;
             line-height: 1.3;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
 
@@ -150,6 +154,36 @@
             background: rgba(16, 163, 127, 0.12);
             border-color: rgba(16, 163, 127, 0.3);
             color: #0f8f70;
+        }
+
+        .chat-item-title {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .chat-delete-btn {
+            border: none;
+            background: rgba(16, 163, 127, 0.08);
+            color: #0f8f70;
+            width: 28px;
+            height: 28px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85em;
+            transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .chat-delete-btn:hover {
+            background: rgba(229, 72, 72, 0.15);
+            color: #c43c3c;
+            transform: translateY(-1px);
         }
 
         .sidebar-note {
@@ -636,7 +670,20 @@
             chatState.chats.forEach(chat => {
                 const item = document.createElement('div');
                 item.className = 'chat-item' + (chat.id === chatState.activeChatId ? ' active' : '');
-                item.textContent = chatTitleFromHistory(chat.history);
+                const title = document.createElement('span');
+                title.className = 'chat-item-title';
+                title.textContent = chatTitleFromHistory(chat.history);
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'chat-delete-btn';
+                deleteButton.type = 'button';
+                deleteButton.setAttribute('aria-label', 'Delete chat');
+                deleteButton.textContent = '×';
+                deleteButton.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    deleteChat(chat.id);
+                });
+                item.appendChild(title);
+                item.appendChild(deleteButton);
                 item.addEventListener('click', () => {
                     chatState.activeChatId = chat.id;
                     conversationHistory = chat.history || [];
@@ -661,6 +708,27 @@
         function createChat() {
             const id = 'chat-' + Date.now();
             return { id: id, history: [{ role: 'ai', content: defaultGreeting }] };
+        }
+
+        function deleteChat(chatId) {
+            const remaining = chatState.chats.filter(chat => chat.id !== chatId);
+            if (remaining.length === 0) {
+                const newChat = createChat();
+                chatState.chats = [newChat];
+                chatState.activeChatId = newChat.id;
+                conversationHistory = newChat.history;
+                renderMessagesFromHistory(conversationHistory);
+            } else {
+                chatState.chats = remaining;
+                if (chatState.activeChatId === chatId) {
+                    const nextChat = remaining[0];
+                    chatState.activeChatId = nextChat.id;
+                    conversationHistory = nextChat.history || [];
+                    renderMessagesFromHistory(conversationHistory);
+                }
+            }
+            renderChatList();
+            saveChatState();
         }
 
         async function loadChatState() {
