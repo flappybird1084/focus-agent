@@ -1,7 +1,7 @@
 import os
 import pickle
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Any, Optional
 
 import schoolopy
@@ -124,6 +124,8 @@ def _format_event(
     """Normalize the event payload and enrich with Schoology context when possible."""
     start = event["start"].get("dateTime", event["start"].get("date"))
     end = event["end"].get("dateTime", event["end"].get("date"))
+    start = _to_local_time_str(start)
+    end = _to_local_time_str(end)
     formatted = {
         "summary": event.get("summary", "No title"),
         "start": start,
@@ -151,6 +153,21 @@ def _format_event(
                 )
                 formatted["schoology_due"] = details.get("due")
     return formatted
+
+
+def _to_local_time_str(value: Optional[str]) -> Optional[str]:
+    if not value or "T" not in value:
+        return value
+    try:
+        if value.endswith("Z"):
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        else:
+            parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return value
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone().isoformat()
 
 
 def _collect_events_from_all_calendars(
@@ -205,10 +222,10 @@ def get_google_calendar_events_next_24_hours() -> List[Dict[str, Any]]:
                 }
             ]
 
-        now = datetime.utcnow()
+        now = datetime.now().astimezone()
         later = now + timedelta(hours=24)
-        now_str = now.isoformat() + "Z"
-        later_str = later.isoformat() + "Z"
+        now_str = now.isoformat()
+        later_str = later.isoformat()
 
         events = _collect_events_from_all_calendars(
             service,
@@ -240,10 +257,10 @@ def get_google_calendar_events_next_week() -> List[Dict[str, Any]]:
                 }
             ]
 
-        now = datetime.utcnow()
+        now = datetime.now().astimezone()
         later = now + timedelta(days=7)
-        now_str = now.isoformat() + "Z"
-        later_str = later.isoformat() + "Z"
+        now_str = now.isoformat()
+        later_str = later.isoformat()
 
         events = _collect_events_from_all_calendars(
             service,
@@ -275,11 +292,11 @@ def get_google_calendar_events_today() -> List[Dict[str, Any]]:
                 }
             ]
 
-        now = datetime.utcnow()
+        now = datetime.now().astimezone()
         start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
         end_of_day = start_of_day + timedelta(days=1)
-        start_str = start_of_day.isoformat() + "Z"
-        end_str = end_of_day.isoformat() + "Z"
+        start_str = start_of_day.isoformat()
+        end_str = end_of_day.isoformat()
 
         events = _collect_events_from_all_calendars(
             service,
@@ -311,10 +328,10 @@ def search_google_calendar_events(query: str) -> List[Dict[str, Any]]:
                 }
             ]
 
-        now = datetime.utcnow()
+        now = datetime.now().astimezone()
         later = now + timedelta(days=30)
-        now_str = now.isoformat() + "Z"
-        later_str = later.isoformat() + "Z"
+        now_str = now.isoformat()
+        later_str = later.isoformat()
 
         events = _collect_events_from_all_calendars(
             service,
@@ -349,10 +366,11 @@ def get_google_calendar_events_by_date_range(
                 }
             ]
 
-        start_dt = datetime.strptime(start_date, "%Y-%m-%d")
-        end_dt = datetime.strptime(end_date, "%Y-%m-%d")
-        start_str = start_dt.isoformat() + "Z"
-        end_str = end_dt.isoformat() + "Z"
+        local_tz = datetime.now().astimezone().tzinfo
+        start_dt = datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=local_tz)
+        end_dt = datetime.strptime(end_date, "%Y-%m-%d").replace(tzinfo=local_tz)
+        start_str = start_dt.isoformat()
+        end_str = end_dt.isoformat()
 
         events = _collect_events_from_all_calendars(
             service,
@@ -392,11 +410,11 @@ def get_google_calendar_events_by_relative_range(
                 }
             ]
 
-        now = datetime.utcnow()
+        now = datetime.now().astimezone()
         start_dt = now + timedelta(days=days_from)
         end_dt = now + timedelta(days=days_to)
-        start_str = start_dt.isoformat() + "Z"
-        end_str = end_dt.isoformat() + "Z"
+        start_str = start_dt.isoformat()
+        end_str = end_dt.isoformat()
 
         events = _collect_events_from_all_calendars(
             service,

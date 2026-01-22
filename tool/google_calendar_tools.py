@@ -1,7 +1,7 @@
 import os
 import pickle
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Any, Optional
 from langchain.tools import tool
 from google.auth.transport.requests import Request
@@ -82,14 +82,29 @@ def _list_all_calendars(service) -> List[Dict[str, Any]]:
     return calendars
 
 
+def _to_local_time_str(value: Optional[str]) -> Optional[str]:
+    if not value or "T" not in value:
+        return value
+    try:
+        if value.endswith("Z"):
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        else:
+            parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return value
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone().isoformat()
+
+
 def _format_event(event: Dict[str, Any], calendar_name: str) -> Dict[str, Any]:
     """Normalize the event payload shared across tools."""
     start = event["start"].get("dateTime", event["start"].get("date"))
     end = event["end"].get("dateTime", event["end"].get("date"))
     return {
         "summary": event.get("summary", "No title"),
-        "start": start,
-        "end": end,
+        "start": _to_local_time_str(start),
+        "end": _to_local_time_str(end),
         "description": event.get("description", ""),
         "location": event.get("location", ""),
         "id": event["id"],
@@ -147,12 +162,12 @@ def get_google_calendar_events_next_24_hours() -> List[Dict[str, Any]]:
             ]
 
         # Define the time range (next 24 hours)
-        now = datetime.utcnow()
+        now = datetime.now().astimezone()
         later = now + timedelta(hours=24)
 
         # Convert to RFC3339 format for Google Calendar API
-        now_str = now.isoformat() + "Z"
-        later_str = later.isoformat() + "Z"
+        now_str = now.isoformat()
+        later_str = later.isoformat()
 
         # Call the Calendar API
         events = _collect_events_from_all_calendars(
@@ -185,12 +200,12 @@ def get_google_calendar_events_next_week() -> List[Dict[str, Any]]:
             ]
 
         # Define the time range (next week)
-        now = datetime.utcnow()
+        now = datetime.now().astimezone()
         later = now + timedelta(days=7)
 
         # Convert to RFC3339 format for Google Calendar API
-        now_str = now.isoformat() + "Z"
-        later_str = later.isoformat() + "Z"
+        now_str = now.isoformat()
+        later_str = later.isoformat()
 
         # Call the Calendar API
         events = _collect_events_from_all_calendars(
@@ -223,13 +238,13 @@ def get_google_calendar_events_today() -> List[Dict[str, Any]]:
             ]
 
         # Define the time range (today)
-        now = datetime.utcnow()
+        now = datetime.now().astimezone()
         start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
         end_of_day = start_of_day + timedelta(days=1)
 
         # Convert to RFC3339 format for Google Calendar API
-        start_str = start_of_day.isoformat() + "Z"
-        end_str = end_of_day.isoformat() + "Z"
+        start_str = start_of_day.isoformat()
+        end_str = end_of_day.isoformat()
 
         # Call the Calendar API
         events = _collect_events_from_all_calendars(
@@ -266,12 +281,12 @@ def search_google_calendar_events(query: str) -> List[Dict[str, Any]]:
             ]
 
         # Define the time range (next 30 days)
-        now = datetime.utcnow()
+        now = datetime.now().astimezone()
         later = now + timedelta(days=30)
 
         # Convert to RFC3339 format for Google Calendar API
-        now_str = now.isoformat() + "Z"
-        later_str = later.isoformat() + "Z"
+        now_str = now.isoformat()
+        later_str = later.isoformat()
 
         # Call the Calendar API with q parameter for search
         events = _collect_events_from_all_calendars(
@@ -310,12 +325,13 @@ def get_google_calendar_events_by_date_range(start_date: str, end_date: str) -> 
             ]
 
         # Parse the date strings into datetime objects
-        start_dt = datetime.strptime(start_date, "%Y-%m-%d")
-        end_dt = datetime.strptime(end_date, "%Y-%m-%d")
+        local_tz = datetime.now().astimezone().tzinfo
+        start_dt = datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=local_tz)
+        end_dt = datetime.strptime(end_date, "%Y-%m-%d").replace(tzinfo=local_tz)
 
         # Convert to RFC3339 format for Google Calendar API
-        start_str = start_dt.isoformat() + "Z"
-        end_str = end_dt.isoformat() + "Z"
+        start_str = start_dt.isoformat()
+        end_str = end_dt.isoformat()
 
         # Call the Calendar API
         events = _collect_events_from_all_calendars(
@@ -361,13 +377,13 @@ def get_google_calendar_events_by_relative_range(
             ]
 
         # Calculate the date range based on relative days
-        now = datetime.utcnow()
+        now = datetime.now().astimezone()
         start_dt = now + timedelta(days=days_from)
         end_dt = now + timedelta(days=days_to)
 
         # Convert to RFC3339 format for Google Calendar API
-        start_str = start_dt.isoformat() + "Z"
-        end_str = end_dt.isoformat() + "Z"
+        start_str = start_dt.isoformat()
+        end_str = end_dt.isoformat()
 
         # Call the Calendar API
         events = _collect_events_from_all_calendars(
